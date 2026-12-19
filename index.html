@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gerador de Provas — Física e Matemática</title>
+<style>
+/* ============================================================
+   ESTILO — paleta grafite/azul com acentos de acerto e erro
+   ============================================================ */
+:root{
+  --fundo:#f4f6f9; --papel:#ffffff; --tinta:#1f2733; --tinta2:#5b6675;
+  --borda:#dfe4ec; --azul:#1f4e79; --azul2:#2f6fa8;
+  --ok:#1e7a4c; --ok-bg:#e8f6ee; --erro:#b4232b; --erro-bg:#fdeceb;
+  --alerta:#b4600f; --alerta-bg:#fdf2e3;
+  --raio:10px; --sombra:0 1px 2px rgba(20,30,50,.06),0 6px 18px rgba(20,30,50,.06);
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--fundo); color:var(--tinta);
+  font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif; line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:900px;margin:0 auto;padding:24px 18px 64px}
+header h1{font-size:1.5rem;margin:0 0 6px;color:var(--azul)}
+header .sub{margin:0;color:var(--tinta2);font-size:.94rem}
+
+/* Cronômetro fixo */
+.cronometro{
+  position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;
+  margin:18px 0 14px;padding:12px 16px;border-radius:var(--raio);
+  background:var(--azul);color:#fff;font-weight:600;box-shadow:var(--sombra);
+}
+.cronometro .tempo{font-variant-numeric:tabular-nums;font-size:1.25rem;letter-spacing:.5px}
+.cronometro .rotulo{font-weight:400;opacity:.85;font-size:.85rem}
+.cronometro.alerta{background:var(--alerta)}
+.cronometro.esgotado{background:var(--erro)}
+
+/* Abas */
+.tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+.tabs button{
+  border:1px solid var(--borda);background:var(--papel);color:var(--tinta2);
+  padding:9px 16px;border-radius:999px;cursor:pointer;font-size:.9rem;font-weight:600;
+}
+.tabs button[aria-selected="true"]{background:var(--azul);border-color:var(--azul);color:#fff}
+
+/* Cartões */
+.card{background:var(--papel);border:1px solid var(--borda);border-radius:var(--raio);
+  padding:20px;box-shadow:var(--sombra);margin-bottom:16px}
+.card h2{font-size:1.05rem;margin:0 0 14px;color:var(--azul)}
+
+/* Configurações */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+label.campo{display:block;font-size:.85rem;font-weight:600;color:var(--tinta2);margin-bottom:5px}
+input[type="text"],input[type="number"],input[type="email"],select{
+  width:100%;padding:10px 12px;border:1px solid var(--borda);border-radius:8px;
+  font-size:.95rem;font-family:inherit;color:var(--tinta);background:#fff;
+}
+input:focus,select:focus,button:focus{outline:3px solid rgba(47,111,168,.35);outline-offset:1px}
+
+/* Botões */
+.acoes{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+button.btn{
+  border:1px solid transparent;border-radius:8px;padding:11px 18px;font-size:.92rem;
+  font-weight:600;cursor:pointer;font-family:inherit;
+}
+.btn-primario{background:var(--azul);color:#fff}
+.btn-primario:hover{background:var(--azul2)}
+.btn-sec{background:#fff;border-color:var(--borda);color:var(--tinta)}
+.btn-sec:hover{border-color:var(--azul2);color:var(--azul)}
+.btn-ok{background:var(--ok);color:#fff}
+.btn-perigo{background:#fff;border-color:#e6b7b9;color:var(--erro)}
+button:disabled{opacity:.5;cursor:not-allowed}
+
+/* Progresso */
+.progresso{margin:0 0 16px}
+.progresso .txt{font-size:.82rem;color:var(--tinta2);margin-bottom:6px}
+.trilha{height:8px;background:#e6ebf2;border-radius:99px;overflow:hidden}
+.trilha i{display:block;height:100%;width:0;background:var(--azul2);transition:width .25s}
+
+/* Questões */
+.questao{border:1px solid var(--borda);border-radius:var(--raio);padding:16px;margin-bottom:12px;background:#fff}
+.questao .topo{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.questao .num{background:var(--azul);color:#fff;width:26px;height:26px;border-radius:50%;
+  display:grid;place-items:center;font-size:.82rem;font-weight:700;flex:0 0 auto}
+.questao .tag{font-size:.72rem;text-transform:uppercase;letter-spacing:.6px;color:var(--tinta2);
+  background:#eef2f7;padding:3px 9px;border-radius:99px;font-weight:700}
+.questao .enunciado{margin:0 0 12px}
+.alt{display:flex;gap:10px;align-items:flex-start;padding:9px 11px;border:1px solid var(--borda);
+  border-radius:8px;margin-bottom:7px;cursor:pointer;font-size:.94rem;background:#fff}
+.alt:hover{border-color:var(--azul2);background:#f8fbff}
+.alt input{margin-top:3px;accent-color:var(--azul)}
+.alt .letra{font-weight:700;color:var(--azul)}
+
+/* Relatório */
+.resumo{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:18px}
+.resumo .box{background:#f7f9fc;border:1px solid var(--borda);border-radius:8px;padding:12px;text-align:center}
+.resumo .box .val{font-size:1.5rem;font-weight:700;color:var(--azul);font-variant-numeric:tabular-nums}
+.resumo .box .rot{font-size:.74rem;text-transform:uppercase;letter-spacing:.5px;color:var(--tinta2);font-weight:700}
+.selo{display:inline-block;padding:6px 14px;border-radius:99px;font-weight:700;font-size:.88rem}
+.selo.ok{background:var(--ok-bg);color:var(--ok)}
+.selo.erro{background:var(--erro-bg);color:var(--erro)}
+.item-rel{border-left:4px solid var(--borda);padding:12px 14px;margin-bottom:10px;border-radius:0 8px 8px 0;background:#fbfcfe}
+.item-rel.ok{border-left-color:var(--ok);background:var(--ok-bg)}
+.item-rel.erro{border-left-color:var(--erro);background:var(--erro-bg)}
+.item-rel .cab{display:flex;justify-content:space-between;gap:10px;font-weight:700;font-size:.9rem;margin-bottom:6px}
+.item-rel .enun{font-size:.92rem;margin:0 0 8px;color:var(--tinta)}
+.item-rel .linha{font-size:.88rem;margin:2px 0}
+.item-rel .just{font-size:.86rem;color:var(--tinta2);margin-top:8px;padding-top:8px;border-top:1px dashed rgba(0,0,0,.12)}
+
+/* Tabela de resultados */
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--borda)}
+th{background:#f2f5f9;color:var(--tinta2);font-size:.76rem;text-transform:uppercase;letter-spacing:.5px}
+tbody tr:hover{background:#f8fbff}
+.vazio{padding:26px;text-align:center;color:var(--tinta2);font-size:.9rem}
+footer{text-align:center;color:var(--tinta2);font-size:.8rem;margin-top:28px}
+.aviso{font-size:.84rem;color:var(--tinta2);background:#f7f9fc;border:1px solid var(--borda);
+  border-radius:8px;padding:10px 12px;margin-top:12px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* Impressão */
+@media print{
+  body{background:#fff}
+  .tabs,.cronometro,.barra-config,.acoes,#aba-resultados,.progresso,footer,.aviso{display:none!important}
+  .card{box-shadow:none;border:none;padding:0}
+  .wrap{max-width:none;padding:0}
+  .questao{page-break-inside:avoid;border:1px solid #ccc}
+  .item-rel{page-break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1 id="titulo">Gerador de Provas — Física e Matemática</h1>
+    <p class="sub" id="subtitulo"></p>
+  </header>
+
+  <div class="cronometro" id="cronometro" aria-live="polite">
+    <span class="rotulo">Tempo restante</span>
+    <span class="tempo" id="tempo">--:--</span>
+    <span class="rotulo" id="estado-tempo" style="margin-left:auto">prova não iniciada</span>
+  </div>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-aba="prova">Prova</button>
+    <button role="tab" aria-selected="false" data-aba="relatorio">Relatório</button>
+    <button role="tab" aria-selected="false" data-aba="resultados">Resultados da turma</button>
+  </nav>
+
+  <!-- ===================== ABA PROVA ===================== -->
+  <section id="aba-prova">
+    <div class="card barra-config">
+      <h2>Configurações</h2>
+      <div class="grid">
+        <div>
+          <label class="campo" for="nome">Nome do aluno *</label>
+          <input type="text" id="nome" placeholder="Digite seu nome completo" autocomplete="name">
+        </div>
+        <div>
+          <label class="campo" for="tempoMin">Tempo limite (minutos)</label>
+          <input type="number" id="tempoMin" min="1" max="240" value="30">
+        </div>
+        <div>
+          <label class="campo" for="email">E-mail do professor (opcional)</label>
+          <input type="email" id="email" placeholder="professor@instituicao.br">
+        </div>
+      </div>
+      <div class="acoes">
+        <button class="btn btn-primario" id="btn-iniciar">Iniciar prova</button>
+        <button class="btn btn-sec" id="btn-sortear">Sortear nova prova</button>
+      </div>
+    </div>
+
+    <div class="progresso">
+      <div class="txt" id="progresso-txt">0 de 10 questões respondidas</div>
+      <div class="trilha"><i id="progresso-barra"></i></div>
+    </div>
+
+    <div id="questoes" aria-live="off"></div>
+
+    <div class="acoes">
+      <button class="btn btn-ok" id="btn-corrigir">Corrigir prova</button>
+      <button class="btn btn-sec" id="btn-refazer">Refazer</button>
+      <button class="btn btn-sec" id="btn-imprimir">Imprimir / Salvar em PDF</button>
+    </div>
+  </section>
+
+  <!-- ===================== ABA RELATÓRIO ===================== -->
+  <section id="aba-relatorio" hidden>
+    <div class="card" id="relatorio">
+      <p class="vazio">Ainda não há relatório. Responda a prova e clique em “Corrigir prova”.</p>
+    </div>
+  </section>
+
+  <!-- ===================== ABA RESULTADOS ===================== -->
+  <section id="aba-resultados" hidden>
+    <div class="card">
+      <h2>Resultados da turma</h2>
+      <div class="resumo" style="margin-bottom:16px">
+        <div class="box"><div class="val" id="r-provas">0</div><div class="rot">Provas</div></div>
+        <div class="box"><div class="val" id="r-media">—</div><div class="rot">Média</div></div>
+        <div class="box"><div class="val" id="r-aprov">0</div><div class="rot">Aprovados</div></div>
+      </div>
+      <div id="tabela-resultados"></div>
+      <div class="acoes">
+        <button class="btn btn-sec" id="btn-csv">Exportar CSV</button>
+        <button class="btn btn-perigo" id="btn-limpar">Limpar resultados</button>
+      </div>
+      <p class="aviso">Os resultados ficam salvos neste navegador (localStorage). Para uso em várias máquinas, exporte o CSV.</p>
+    </div>
+  </section>
+
+  <footer>Arquivo template editável — edite CONFIG e BANCO no código-fonte para adaptar a outras disciplinas.</footer>
+</div>
+
+<script>
+/* ============================================================
+   1) CONFIG — ajuste tudo por aqui
+   ============================================================ */
+const CONFIG = {
+  titulo: "Gerador de Provas — Física e Matemática",
+  subtitulo: "Cada prova é sorteada aleatoriamente: 1 questão de cada um dos 10 grupos temáticos, a partir de um banco de 50 questões.",
+  disciplina: "Física e Matemática",
+  notaMinima: 6.0,          // nota mínima de aprovação (0 a 10)
+  tempoPadraoMin: 30,       // tempo padrão em minutos
+  questoesPorGrupo: 1,      // quantas questões sortear de cada grupo
+  emailProfessor: "",       // e-mail padrão (pode ser preenchido na tela)
+  chaveStorage: "provas_resultados_v1"
+};
+
+/* ============================================================
+   2) BANCO DE QUESTÕES
+   ------------------------------------------------------------
+   COMO EDITAR:
+   - Cada grupo é um objeto: { tema: "Nome do tema", questoes: [...] }
+   - Cada questão: { e: enunciado, a: [4 alternativas], c: índice da
+     correta (0=A, 1=B, 2=C, 3=D), j: justificativa }
+   - Para criar outra disciplina: substitua os grupos abaixo mantendo
+     o mesmo formato. A lógica do sistema não precisa ser alterada.
+   - Para adicionar um grupo novo, basta acrescentar um objeto ao array.
+   ============================================================ */
+const BANCO = [
+/* ---------- GRUPO 1 — CINEMÁTICA ---------- */
+{ tema:"Cinemática", questoes:[
+  { e:"Um carro parte do repouso com aceleração constante de 2 m/s². Qual a distância percorrida em 5 s?",
+    a:["10 m","20 m","25 m","50 m"], c:2,
+    j:"Com v₀ = 0, s = ½·a·t² = ½ · 2 · 5² = 25 m." },
+  { e:"Um corpo em queda livre (g = 10 m/s²), partindo do repouso, tem que velocidade após 3 s?",
+    a:["10 m/s","20 m/s","30 m/s","45 m/s"], c:2,
+    j:"v = g·t = 10 · 3 = 30 m/s." },
+  { e:"Um móvel em movimento uniforme percorre 120 m em 15 s. Sua velocidade é:",
+    a:["6 m/s","8 m/s","10 m/s","12 m/s"], c:1,
+    j:"v = d/t = 120/15 = 8 m/s." },
+  { e:"Um corpo é lançado verticalmente com 20 m/s (g = 10 m/s²). A altura máxima atingida é:",
+    a:["10 m","20 m","30 m","40 m"], c:1,
+    j:"Na altura máxima v = 0: h = v₀²/(2g) = 400/20 = 20 m." },
+  { e:"Um carro a 72 km/h freia e para em 4 s. O módulo da desaceleração média é:",
+    a:["2 m/s²","4 m/s²","5 m/s²","10 m/s²"], c:2,
+    j:"72 km/h = 20 m/s; a = Δv/Δt = 20/4 = 5 m/s²." }
+]},
+
+/* ---------- GRUPO 2 — LEIS DE NEWTON ---------- */
+{ tema:"Leis de Newton", questoes:[
+  { e:"Uma força resultante de 20 N atua sobre um corpo de 4 kg. A aceleração é:",
+    a:["2 m/s²","4 m/s²","5 m/s²","8 m/s²"], c:2,
+    j:"Segunda lei: a = F/m = 20/4 = 5 m/s²." },
+  { e:"O peso de um corpo de 10 kg em local onde g = 10 m/s² é:",
+    a:["1 N","10 N","100 N","1000 N"], c:2,
+    j:"P = m·g = 10 · 10 = 100 N." },
+  { e:"Sobre o par ação e reação, é correto afirmar que:",
+    a:["as duas forças se anulam por atuarem no mesmo corpo",
+       "atuam em corpos diferentes e têm mesma intensidade e direções opostas",
+       "a força de reação é sempre maior que a de ação",
+       "só existem quando há contato entre os corpos"], c:1,
+    j:"Terceira lei: forças de mesma intensidade, mesma direção, sentidos opostos, em corpos distintos — por isso não se anulam." },
+  { e:"Um bloco de 2 kg desce um plano inclinado a 30° sem atrito (g = 10 m/s²). A componente do peso ao longo do plano é:",
+    a:["5 N","10 N","17 N","20 N"], c:1,
+    j:"P∥ = m·g·sen θ = 2 · 10 · 0,5 = 10 N." },
+  { e:"Um corpo de peso 50 N está sob superfície com coeficiente de atrito estático 0,2. A força de atrito estático máxima é:",
+    a:["5 N","10 N","20 N","50 N"], c:1,
+    j:"Fat = μ·N = 0,2 · 50 = 10 N (N = peso, no plano horizontal)." }
+]},
+
+/* ---------- GRUPO 3 — TRABALHO E ENERGIA ---------- */
+{ tema:"Trabalho e Energia", questoes:[
+  { e:"Uma força constante de 10 N desloca um corpo 5 m na mesma direção e sentido. O trabalho realizado é:",
+    a:["2 J","15 J","50 J","100 J"], c:2,
+    j:"W = F·d·cos θ = 10 · 5 · 1 = 50 J." },
+  { e:"A energia cinética de um corpo de 2 kg a 3 m/s é:",
+    a:["3 J","6 J","9 J","18 J"], c:2,
+    j:"Ec = ½mv² = ½ · 2 · 9 = 9 J." },
+  { e:"A energia potencial gravitacional de um corpo de 5 kg a 4 m de altura (g = 10 m/s²) é:",
+    a:["20 J","50 J","200 J","500 J"], c:2,
+    j:"Ep = m·g·h = 5 · 10 · 4 = 200 J." },
+  { e:"Um motor realiza 600 J de trabalho em 20 s. Sua potência média é:",
+    a:["12 W","30 W","120 W","1200 W"], c:1,
+    j:"P = W/Δt = 600/20 = 30 W." },
+  { e:"Um corpo cai de 5 m de altura (g = 10 m/s²), partindo do repouso, sem atrito. A velocidade ao atingir o solo é:",
+    a:["5 m/s","10 m/s","15 m/s","25 m/s"], c:1,
+    j:"Conservação da energia: v = √(2gh) = √(2 · 10 · 5) = 10 m/s." }
+]},
+
+/* ---------- GRUPO 4 — TERMODINÂMICA ---------- */
+{ tema:"Termodinâmica", questoes:[
+  { e:"A temperatura de 27 °C corresponde, em kelvin, a:",
+    a:["246 K","273 K","300 K","327 K"], c:2,
+    j:"T = 27 + 273 = 300 K." },
+  { e:"Para aquecer 500 g de água (c = 1 cal/g·°C) de 20 °C a 40 °C são necessárias:",
+    a:["1.000 cal","5.000 cal","10.000 cal","20.000 cal"], c:2,
+    j:"Q = m·c·ΔT = 500 · 1 · 20 = 10.000 cal." },
+  { e:"Um sistema recebe 100 J de calor e realiza 40 J de trabalho. A variação da energia interna é:",
+    a:["−60 J","40 J","60 J","140 J"], c:2,
+    j:"Primeira lei: ΔU = Q − W = 100 − 40 = 60 J." },
+  { e:"Um gás ideal é aquecido a pressão constante, dobrando a temperatura absoluta. Seu volume:",
+    a:["cai à metade","permanece igual","dobra","quadruplica"], c:2,
+    j:"Lei de Charles (P constante): V/T = constante; dobrando T, V dobra." },
+  { e:"Uma máquina de Carnot opera entre 600 K e 300 K. Seu rendimento máximo é:",
+    a:["25%","33%","50%","67%"], c:2,
+    j:"η = 1 − Tf/Tq = 1 − 300/600 = 0,5 = 50%." }
+]},
+
+/* ---------- GRUPO 5 — ELETROMAGNETISMO ---------- */
+{ tema:"Eletromagnetismo", questoes:[
+  { e:"Um resistor de 4 Ω é submetido a 12 V. A corrente que o atravessa é:",
+    a:["0,33 A","1 A","3 A","48 A"], c:2,
+    j:"Lei de Ohm: I = V/R = 12/4 = 3 A." },
+  { e:"Dois resistores de 2 Ω e 3 Ω estão em série. A resistência equivalente é:",
+    a:["0,83 Ω","1,2 Ω","5 Ω","6 Ω"], c:2,
+    j:"Em série somam-se: 2 + 3 = 5 Ω." },
+  { e:"Uma carga de 2 C está em um campo elétrico uniforme de 5 N/C. A força elétrica sobre ela é:",
+    a:["0,4 N","2,5 N","10 N","20 N"], c:2,
+    j:"F = q·E = 2 · 5 = 10 N." },
+  { e:"A força magnética sobre uma carga em movimento em um campo magnético é máxima quando o ângulo entre a velocidade e o campo é de:",
+    a:["0°","45°","90°","180°"], c:2,
+    j:"F = qvB·sen θ; o seno é máximo em 90°." },
+  { e:"Um resistor de 5 Ω está sob tensão de 10 V. A potência dissipada é:",
+    a:["2 W","10 W","20 W","50 W"], c:2,
+    j:"P = V²/R = 100/5 = 20 W." }
+]},
+
+/* ---------- GRUPO 6 — ONDAS E OSCILAÇÕES ---------- */
+{ tema:"Ondas e Oscilações", questoes:[
+  { e:"Uma onda de frequência 50 Hz tem período de:",
+    a:["0,02 s","0,05 s","0,2 s","50 s"], c:0,
+    j:"T = 1/f = 1/50 = 0,02 s." },
+  { e:"Uma onda de comprimento 2 m se propaga com frequência 10 Hz. Sua velocidade é:",
+    a:["0,2 m/s","5 m/s","20 m/s","12 m/s"], c:2,
+    j:"v = λ·f = 2 · 10 = 20 m/s." },
+  { e:"Entre dois sons, o mais agudo é o que possui:",
+    a:["maior comprimento de onda","maior frequência","maior amplitude","menor frequência"], c:1,
+    j:"A altura do som é dada pela frequência: quanto maior, mais agudo." },
+  { e:"O período de um pêndulo simples depende de:",
+    a:["da massa e do comprimento","apenas do comprimento e da gravidade",
+       "apenas da amplitude","da massa e da gravidade"], c:1,
+    j:"T = 2π√(L/g) — depende do comprimento e da gravidade, não da massa." },
+  { e:"Uma fonte sonora se aproxima de um observador em repouso. A frequência percebida pelo observador:",
+    a:["aumenta","diminui","permanece igual","cai a zero"], c:0,
+    j:"Efeito Doppler: na aproximação, as frentes de onda se comprimem e a frequência percebida aumenta." }
+]},
+
+/* ---------- GRUPO 7 — CÁLCULO ---------- */
+{ tema:"Cálculo Diferencial e Integral", questoes:[
+  { e:"A derivada de f(x) = x³ é:",
+    a:["x²","3x²","3x","x⁴/4"], c:1,
+    j:"Regra da potência: d/dx xⁿ = n·xⁿ⁻¹ → 3x²." },
+  { e:"A integral indefinida ∫2x dx é:",
+    a:["x² + C","2x² + C","x²/2 + C","2 + C"], c:0,
+    j:"∫2x dx = 2·(x²/2) = x² + C." },
+  { e:"O limite lim(x→2) (x² − 4)/(x − 2) vale:",
+    a:["0","2","4","não existe"], c:2,
+    j:"Fatorando: (x−2)(x+2)/(x−2) = x+2 → 4." },
+  { e:"A derivada de f(x) = sen x é:",
+    a:["cos x","−cos x","sen x","−sen x"], c:0,
+    j:"Derivada do seno é o cosseno." },
+  { e:"O valor de ∫₀¹ 3x² dx é:",
+    a:["1","2","3","1/3"], c:0,
+    j:"[x³]₀¹ = 1 − 0 = 1." }
+]},
+
+/* ---------- GRUPO 8 — ÁLGEBRA LINEAR ---------- */
+{ tema:"Álgebra Linear", questoes:[
+  { e:"O determinante da matriz [[2,1],[3,4]] é:",
+    a:["5","8","11","−5"], c:0,
+    j:"det = 2·4 − 1·3 = 8 − 3 = 5." },
+  { e:"O produto de uma matriz 2×3 por uma matriz 3×4 resulta em uma matriz de ordem:",
+    a:["3×3","2×4","4×2","não é possível multiplicar"], c:1,
+    j:"Multiplicação possível (colunas da 1ª = linhas da 2ª); resultado tem a ordem 2×4." },
+  { e:"Um sistema linear quadrado cuja matriz dos coeficientes tem determinante não nulo:",
+    a:["não tem solução","tem infinitas soluções","tem solução única","só tem solução se for homogêneo"], c:2,
+    j:"Determinante ≠ 0 indica matriz invertível, logo solução única." },
+  { e:"Os autovalores da matriz [[2,0],[0,3]] são:",
+    a:["2 e 3","0 e 5","2 e 2","6 e 1"], c:0,
+    j:"Matriz diagonal: os autovalores são os elementos da diagonal." },
+  { e:"Uma base do espaço vetorial ℝ² é formada por:",
+    a:["um único vetor não nulo","dois vetores linearmente independentes","três vetores quaisquer","dois vetores paralelos"], c:1,
+    j:"A dimensão de ℝ² é 2; a base exige 2 vetores linearmente independentes." }
+]},
+
+/* ---------- GRUPO 9 — PROBABILIDADE E ESTATÍSTICA ---------- */
+{ tema:"Probabilidade e Estatística", questoes:[
+  { e:"Ao lançar um dado honesto, a probabilidade de sair face par é:",
+    a:["1/6","1/3","1/2","2/3"], c:2,
+    j:"Casos favoráveis {2,4,6} = 3 em 6 → 3/6 = 1/2." },
+  { e:"A média aritmética dos valores 2, 4, 6, 8 e 10 é:",
+    a:["5","6","7","8"], c:1,
+    j:"(2+4+6+8+10)/5 = 30/5 = 6." },
+  { e:"Retirando duas cartas de um baralho de 52, sem reposição, a probabilidade de ambas serem reis é:",
+    a:["1/169","1/221","4/52","1/13"], c:1,
+    j:"(4/52)·(3/51) = 1/221." },
+  { e:"A mediana do conjunto 3, 7, 5, 9, 11 é:",
+    a:["5","7","9","11"], c:1,
+    j:"Ordenando: 3, 5, 7, 9, 11 — o valor central é 7." },
+  { e:"Em uma distribuição binomial com n = 10 e p = 0,5, a média é:",
+    a:["2,5","5","10","0,5"], c:1,
+    j:"Média = n·p = 10 · 0,5 = 5." }
+]},
+
+/* ---------- GRUPO 10 — GEOMETRIA ANALÍTICA ---------- */
+{ tema:"Geometria Analítica", questoes:[
+  { e:"A distância entre os pontos (1,2) e (4,6) é:",
+    a:["3","4","5","7"], c:2,
+    j:"d = √((4−1)² + (6−2)²) = √(9+16) = 5." },
+  { e:"Na reta y = 2x + 3, o coeficiente angular é:",
+    a:["1","2","3","−3"], c:1,
+    j:"Na forma y = ax + b, o coeficiente angular é a = 2." },
+  { e:"O ponto médio entre (2,4) e (6,8) é:",
+    a:["(3,5)","(4,6)","(8,12)","(2,2)"], c:1,
+    j:"Média das coordenadas: ((2+6)/2, (4+8)/2) = (4,6)." },
+  { e:"A circunferência x² + y² = 25 tem raio:",
+    a:["5","12,5","25","50"], c:0,
+    j:"Forma x² + y² = r², logo r² = 25 e r = 5." },
+  { e:"A reta que passa pela origem e pelo ponto (1,3) tem equação:",
+    a:["y = x + 3","y = 3x","y = 3x + 1","y = x/3"], c:1,
+    j:"Coeficiente angular = 3/1 = 3 e passa pela origem, logo y = 3x." }
+]}
+];
+
+/* ============================================================
+   3) ESTADO E UTILITÁRIOS
+   ============================================================ */
+const el = id => document.getElementById(id);
+let prova = [];            // questões sorteadas
+let respostas = {};        // índice da questão -> alternativa escolhida
+let iniciada = false;
+let corrigida = false;
+let tempoRestante = 0;     // segundos
+let tempoTotal = 0;
+let timerId = null;
+let resultadoAtual = null;
+
+const fmtTempo = s => {
+  s = Math.max(0, s);
+  const m = String(Math.floor(s / 60)).padStart(2, "0");
+  const r = String(s % 60).padStart(2, "0");
+  return m + ":" + r;
+};
+
+const agora = () => new Date().toLocaleString("pt-BR");
+
+/* Código curto identificador da prova (hash simples das questões sorteadas) */
+function codigoProva(){
+  let h = 0;
+  const base = prova.map(q => q.grupo + ":" + q.idx).join("|");
+  for (let i = 0; i < base.length; i++) h = (h * 31 + base.charCodeAt(i)) >>> 0;
+  return "P" + h.toString(36).toUpperCase().slice(0, 6);
+}
+
+/* ============================================================
+   4) SORTEIO E RENDERIZAÇÃO
+   ============================================================ */
+function sortearProva(){
+  prova = [];
+  BANCO.forEach((grupo, gi) => {
+    // embaralha índices do grupo e pega CONFIG.questoesPorGrupo
+    const idxs = grupo.questoes.map((_, i) => i);
+    for (let i = idxs.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random() * (i + 1));
+      [idxs[i], idxs[j]] = [idxs[j], idxs[i]];
+    }
+    idxs.slice(0, CONFIG.questoesPorGrupo).forEach(qi => {
+      prova.push({ grupo: gi, tema: grupo.tema, idx: qi, q: grupo.questoes[qi] });
+    });
+  });
+}
+
+function renderizarProva(){
+  const box = el("questoes");
+  box.innerHTML = "";
+  prova.forEach((item, i) => {
+    const art = document.createElement("article");
+    art.className = "questao";
+    let alts = "";
+    item.q.a.forEach((txt, k) => {
+      alts += `
+        <label class="alt">
+          <input type="radio" name="q${i}" value="${k}" ${iniciada && !corrigida ? "" : "disabled"}>
+          <span class="letra">${"ABCD"[k]})</span>
+          <span>${txt}</span>
+        </label>`;
+    });
+    art.innerHTML = `
+      <div class="topo">
+        <span class="num">${i + 1}</span>
+        <span class="tag">${item.tema}</span>
+      </div>
+      <p class="enunciado">${item.q.e}</p>
+      <div class="alts">${alts}</div>`;
+    box.appendChild(art);
+  });
+
+  // listeners das alternativas
+  box.querySelectorAll('input[type="radio"]').forEach(inp => {
+    inp.addEventListener("change", e => {
+      const i = Number(e.target.name.replace("q", ""));
+      respostas[i] = Number(e.target.value);
+      atualizarProgresso();
+    });
+  });
+
+  atualizarProgresso();
+}
+
+function atualizarProgresso(){
+  const total = prova.length;
+  const feitas = Object.keys(respostas).length;
+  el("progresso-txt").textContent = `${feitas} de ${total} questões respondidas`;
+  el("progresso-barra").style.width = (total ? (feitas / total) * 100 : 0) + "%";
+}
+
+/* ============================================================
+   5) CRONÔMETRO
+   ============================================================ */
+function iniciarProva(){
+  const nome = el("nome").value.trim();
+  if (!nome){ alert("Informe o nome do aluno antes de iniciar a prova."); el("nome").focus(); return; }
+  const min = Math.min(240, Math.max(1, Number(el("tempoMin").value) || CONFIG.tempoPadraoMin));
+
+  iniciada = true;
+  corrigida = false;
+  respostas = {};
+  tempoTotal = min * 60;
+  tempoRestante = tempoTotal;
+  el("email").value = el("email").value || CONFIG.emailProfessor;
+
+  renderizarProva();
+  el("btn-iniciar").disabled = true;
+  el("nome").disabled = true;
+  el("tempoMin").disabled = true;
+  iniciarCronometro();
+  atualizarCronometroUI();
+}
+
+function iniciarCronometro(){
+  clearInterval(timerId);
+  el("estado-tempo").textContent = "em andamento";
+  timerId = setInterval(() => {
+    tempoRestante--;
+    atualizarCronometroUI();
+    if (tempoRestante <= 0){
+      clearInterval(timerId);
+      tempoRestante = 0;
+      atualizarCronometroUI();
+      corrigirProva(true);   // corrige automaticamente ao esgotar
+    }
+  }, 1000);
+}
+
+function atualizarCronometroUI(){
+  const c = el("cronometro");
+  el("tempo").textContent = fmtTempo(tempoRestante);
+  c.classList.toggle("alerta", iniciada && !corrigida && tempoRestante <= 60 && tempoRestante > 0);
+  c.classList.toggle("esgotado", corrigida && resultadoAtual && resultadoAtual.tempoGasto >= tempoTotal);
+  if (!iniciada) el("estado-tempo").textContent = "prova não iniciada";
+  else if (corrigida) el("estado-tempo").textContent = "prova encerrada";
+}
+
+/* ============================================================
+   6) CORREÇÃO
+   ============================================================ */
+function corrigirProva(porTempo){
+  if (!iniciada){ alert("Inicie a prova antes de corrigir."); return; }
+  if (corrigida) return;
+
+  const nome = el("nome").value.trim() || "Aluno não identificado";
+  const total = prova.length;
+
+  if (!porTempo){
+    const emBranco = total - Object.keys(respostas).length;
+    if (emBranco > 0 && !confirm(`Há ${emBranco} questão(ões) sem resposta. Elas serão contadas como erro. Corrigir mesmo assim?`)) return;
+  } else {
+    clearInterval(timerId);
+  }
+
+  corrigida = true;
+  const tempoGasto = Math.round((tempoTotal - tempoRestante) / 60);
+
+  let acertos = 0;
+  const detalhe = prova.map((item, i) => {
+    const marcada = respostas[i];
+    const correta = item.q.c;
+    const acertou = marcada === correta;
+    if (acertou) acertos++;
+    return { i, item, marcada, correta, acertou };
+  });
+
+  const nota = (acertos / total) * 10;
+  resultadoAtual = {
+    nome, data: agora(), nota: Number(nota.toFixed(1)), acertos,
+    erros: total - acertos, percentual: Math.round((acertos / total) * 100),
+    conceito: nota >= CONFIG.notaMinima ? "Aprovado" : "Reprovado",
+    tempoGasto, codigo: codigoProva(), total, detalhe, porTempo: !!porTempo
+  };
+
+  // trava as respostas
+  document.querySelectorAll('#questoes input[type="radio"]').forEach(i => i.disabled = true);
+  el("estado-tempo").textContent = "prova encerrada";
+  el("cronometro").classList.remove("alerta");
+
+  gerarRelatorio();
+  salvarResultado(resultadoAtual);
+  trocarAba("relatorio");
+}
+
+/* ============================================================
+   7) RELATÓRIO
+   ============================================================ */
+function gerarRelatorio(){
+  const r = resultadoAtual;
+  if (!r) return;
+
+  let html = `
+    <h2>Relatório de correção</h2>
+    ${r.porTempo ? `<p class="aviso" style="margin:0 0 14px">O tempo de prova terminou e a correção foi feita automaticamente.</p>` : ""}
+    <p style="margin:0 0 14px"><strong>${r.nome}</strong> — ${r.data} · Prova ${r.codigo} · ${CONFIG.disciplina}</p>
+    <div class="resumo">
+      <div class="box"><div class="val">${r.nota.toFixed(1)}</div><div class="rot">Nota</div></div>
+      <div class="box"><div class="val">${r.acertos}/${r.total}</div><div class="rot">Acertos</div></div>
+      <div class="box"><div class="val">${r.percentual}%</div><div class="rot">Aproveitamento</div></div>
+      <div class="box"><div class="val">${r.tempoGasto} min</div><div class="rot">Tempo</div></div>
+    </div>
+    <p style="margin:0 0 18px"><span class="selo ${r.conceito === "Aprovado" ? "ok" : "erro"}">
+      ${r.conceito} — nota mínima ${CONFIG.notaMinima.toFixed(1)}
+    </span></p>`;
+
+  r.detalhe.forEach(d => {
+    const marcadaTxt = d.marcada === undefined ? "— (em branco)" : `${"ABCD"[d.marcada]}) ${d.item.q.a[d.marcada]}`;
+    const corretaTxt = `${"ABCD"[d.correta]}) ${d.item.q.a[d.correta]}`;
+    html += `
+      <div class="item-rel ${d.acertou ? "ok" : "erro"}">
+        <div class="cab">
+          <span>Questão ${d.i + 1} · ${d.item.tema}</span>
+          <span>${d.acertou ? "✔ Acertou" : "✘ Errou"}</span>
+        </div>
+        <p class="enun">${d.item.q.e}</p>
+        <p class="linha"><strong>Sua resposta:</strong> ${marcadaTxt}</p>
+        <p class="linha"><strong>Resposta correta:</strong> ${corretaTxt}</p>
+        <p class="just"><strong>Justificativa:</strong> ${d.item.q.j}</p>
+      </div>`;
+  });
+
+  html += `
+    <div class="acoes">
+      <button class="btn btn-sec" id="btn-email">Enviar resultado por e-mail</button>
+      <button class="btn btn-sec" id="btn-imprimir-rel">Imprimir relatório</button>
+    </div>
+    <p class="aviso">O envio abre o cliente de e-mail do seu dispositivo, com assunto e corpo já preenchidos.</p>`;
+
+  el("relatorio").innerHTML = html;
+  el("btn-email").addEventListener("click", enviarPorEmail);
+  el("btn-imprimir-rel").addEventListener("click", () => window.print());
+}
+
+/* ============================================================
+   8) PERSISTÊNCIA E RESULTADOS DA TURMA
+   ============================================================ */
+function lerResultados(){
+  try { return JSON.parse(localStorage.getItem(CONFIG.chaveStorage)) || []; }
+  catch(e){ return []; }
+}
+function gravarResultados(lista){
+  // Para persistir em servidor, substitua por uma chamada de API aqui.
+  localStorage.setItem(CONFIG.chaveStorage, JSON.stringify(lista));
+}
+
+function salvarResultado(r){
+  const lista = lerResultados();
+  lista.push({
+    nome: r.nome, data: r.data, nota: r.nota, acertos: r.acertos,
+    erros: r.erros, percentual: r.percentual, conceito: r.conceito,
+    tempoGasto: r.tempoGasto, codigo: r.codigo
+  });
+  gravarResultados(lista);
+  renderizarResultados();
+}
+
+function renderizarResultados(){
+  const lista = lerResultados();
+  const alvo = el("tabela-resultados");
+
+  if (!lista.length){
+    alvo.innerHTML = `<p class="vazio">Nenhuma prova corrigida neste navegador ainda.</p>`;
+    el("r-provas").textContent = "0";
+    el("r-media").textContent = "—";
+    el("r-aprov").textContent = "0";
+    return;
+  }
+
+  const media = lista.reduce((s, r) => s + r.nota, 0) / lista.length;
+  const aprov = lista.filter(r => r.conceito === "Aprovado").length;
+  el("r-provas").textContent = lista.length;
+  el("r-media").textContent = media.toFixed(1).replace(".", ",");
+  el("r-aprov").textContent = aprov;
+
+  let html = `<table><thead><tr>
+      <th>Aluno</th><th>Data/hora</th><th>Nota</th><th>Acertos</th>
+      <th>%</th><th>Tempo</th><th>Prova</th>
+    </tr></thead><tbody>`;
+  lista.slice().reverse().forEach(r => {
+    html += `<tr>
+      <td>${r.nome}</td><td>${r.data}</td>
+      <td><strong>${r.nota.toFixed(1).replace(".", ",")}</strong></td>
+      <td>${r.acertos}</td><td>${r.percentual}%</td>
+      <td>${r.tempoGasto} min</td><td>${r.codigo}</td>
+    </tr>`;
+  });
+  html += "</tbody></table>";
+  alvo.innerHTML = html;
+}
+
+/* ============================================================
+   9) EXPORTAÇÃO CSV
+   ============================================================ */
+function exportarCSV(){
+  const lista = lerResultados();
+  if (!lista.length){ alert("Não há resultados para exportar."); return; }
+
+  const cab = ["Nome","Data/Hora","Nota","Acertos","Erros","Percentual","Conceito","Tempo (min)","Prova"];
+  const linhas = [cab.join(";")];
+  lista.forEach(r => {
+    linhas.push([
+      r.nome, r.data, String(r.nota).replace(".", ","), r.acertos, r.erros,
+      r.percentual + "%", r.conceito, r.tempoGasto, r.codigo
+    ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(";"));
+  });
+
+  // BOM UTF-8 para o Excel em português reconhecer a acentuação
+  const blob = new Blob(["\uFEFF" + linhas.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "resultados-provas-" + new Date().toISOString().slice(0, 10) + ".csv";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+/* ============================================================
+   10) ENVIO POR E-MAIL (mailto)
+   ------------------------------------------------------------
+   Para envio automático sem interação, implemente sendResultToServer()
+   apontando para uma API própria ou planilha online.
+   ============================================================ */
+function enviarPorEmail(){
+  const r = resultadoAtual;
+  if (!r){ alert("Corrija a prova antes de enviar."); return; }
+
+  const destino = el("email").value.trim() || CONFIG.emailProfessor;
+  const assunto = `Resultado da prova — ${r.nome} — nota ${r.nota.toFixed(1).replace(".", ",")}`;
+
+  let corpo = `RESULTADO DE PROVA\n`;
+  corpo += `Disciplina: ${CONFIG.disciplina}\n`;
+  corpo += `Aluno: ${r.nome}\n`;
+  corpo += `Data: ${r.data}\n`;
+  corpo += `Prova: ${r.codigo}\n`;
+  corpo += `Nota: ${r.nota.toFixed(1).replace(".", ",")} / 10\n`;
+  corpo += `Acertos: ${r.acertos}/${r.total} (${r.percentual}%)\n`;
+  corpo += `Conceito: ${r.conceito}\n`;
+  corpo += `Tempo gasto: ${r.tempoGasto} min\n\n`;
+  corpo += `DETALHAMENTO\n`;
+
+  r.detalhe.forEach(d => {
+    const marcada = d.marcada === undefined ? "em branco" : `${"ABCD"[d.marcada]}) ${d.item.q.a[d.marcada]}`;
+    corpo += `${d.i + 1}. [${d.item.tema}] ${d.acertou ? "ACERTOU" : "ERROU"}\n`;
+    corpo += `   Marcada: ${marcada}\n`;
+    corpo += `   Correta: ${"ABCD"[d.correta]}) ${d.item.q.a[d.correta]}\n`;
+  });
+
+  if (corpo.length > 1800) corpo = corpo.slice(0, 1800) + "\n[...]";
+
+  const url = `mailto:${encodeURIComponent(destino)}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(corpo)}`;
+  window.location.href = url;
+}
+
+/* Ponto de extensão: envio automático para servidor / planilha */
+async function sendResultToServer(resultado){
+  // const res = await fetch("https://sua-api/resultados", {
+  //   method: "POST",
+  //   headers: { "Content-Type": "application/json" },
+  //   body: JSON.stringify(resultado)
+  // });
+  // return res.ok;
+  return false;
+}
+
+/* ============================================================
+   11) AÇÕES DE TELA
+   ============================================================ */
+function novaProva(){
+  clearInterval(timerId);
+  iniciada = false; corrigida = false;
+  respostas = {}; resultadoAtual = null;
+  tempoRestante = 0; tempoTotal = 0;
+
+  el("btn-iniciar").disabled = false;
+  el("nome").disabled = false;
+  el("tempoMin").disabled = false;
+  el("cronometro").classList.remove("alerta", "esgotado");
+  el("tempo").textContent = fmtTempo((Number(el("tempoMin").value) || CONFIG.tempoPadraoMin) * 60);
+  el("estado-tempo").textContent = "prova não iniciada";
+  el("relatorio").innerHTML = `<p class="vazio">Ainda não há relatório. Responda a prova e clique em “Corrigir prova”.</p>`;
+
+  sortearProva();
+  renderizarProva();
+  trocarAba("prova");
+}
+
+function refazer(){
+  if (!iniciada){ alert("Inicie a prova primeiro."); return; }
+  if (corrigida){ alert("A prova já foi corrigida. Use “Sortear nova prova” para uma nova tentativa."); return; }
+  if (!confirm("Limpar todas as respostas, mantendo as mesmas questões?")) return;
+  respostas = {};
+  document.querySelectorAll('#questoes input[type="radio"]').forEach(i => i.checked = false);
+  atualizarProgresso();
+}
+
+function trocarAba(nome){
+  document.querySelectorAll('.tabs button').forEach(b => {
+    b.setAttribute("aria-selected", String(b.dataset.aba === nome));
+  });
+  el("aba-prova").hidden = nome !== "prova";
+  el("aba-relatorio").hidden = nome !== "relatorio";
+  el("aba-resultados").hidden = nome !== "resultados";
+  if (nome === "resultados") renderizarResultados();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+/* ============================================================
+   12) INICIALIZAÇÃO
+   ============================================================ */
+document.addEventListener("DOMContentLoaded", () => {
+  el("titulo").textContent = CONFIG.titulo;
+  el("subtitulo").textContent = CONFIG.subtitulo;
+  el("tempoMin").value = CONFIG.tempoPadraoMin;
+  el("email").value = CONFIG.emailProfessor;
+
+  novaProva();
+  renderizarResultados();
+
+  el("btn-iniciar").addEventListener("click", iniciarProva);
+  el("btn-sortear").addEventListener("click", novaProva);
+  el("btn-corrigir").addEventListener("click", () => corrigirProva(false));
+  el("btn-refazer").addEventListener("click", refazer);
+  el("btn-imprimir").addEventListener("click", () => window.print());
+  el("btn-csv").addEventListener("click", exportarCSV);
+  el("btn-limpar").addEventListener("click", () => {
+    if (!confirm("Apagar todos os resultados salvos neste navegador? Esta ação não pode ser desfeita.")) return;
+    localStorage.removeItem(CONFIG.chaveStorage);
+    renderizarResultados();
+  });
+  document.querySelectorAll('.tabs button').forEach(b => {
+    b.addEventListener("click", () => trocarAba(b.dataset.aba));
+  });
+});
+</script>
+</body>
+</html>
